@@ -67,7 +67,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("CoreProbe — Forensic Artifact Recovery")
         self.resize(1520, 950)
         self.setMinimumSize(1220, 780)
-        self.setStyleSheet("background:#0a0b0d;")
+        self.setStyleSheet("background:#07080a; color:#f1f5f9;")
 
         self.view = QWebEngineView()
         self.setCentralWidget(self.view)
@@ -79,21 +79,22 @@ class MainWindow(QMainWindow):
         self.view.load(QUrl(url))
         self.view.loadFinished.connect(
             lambda ok: self.statusBar().showMessage(
-                "ready — Forensic Artifact Recovery" if ok else "failed to load UI"
+                "[ONLINE] CoreProbe Workstation Loaded — Ready" if ok else "[ERROR] Failed to connect to local backend"
             )
         )
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._poll_device)
-        self._timer.start(2000)
+        self._timer.start(2500)
 
     # ----- chrome -----
     def _build_menus(self):
         mbar = self.menuBar()
         mbar.setStyleSheet(
-            "QMenuBar{background:#0e1013;color:#c9cfd8;} "
-            "QMenuBar::item:selected{background:#1a1d24;} "
-            "QMenu{background:#0e1013;color:#c9cfd8;border:1px solid #1e2129;}"
+            "QMenuBar{background:#0b0e13;color:#cbd5e1;border-bottom:1px solid #1e2430;font-size:12px;} "
+            "QMenuBar::item:selected{background:#161b24;color:#fff;} "
+            "QMenu{background:#0b0e13;color:#cbd5e1;border:1px solid #273142;font-size:12px;} "
+            "QMenu::item:selected{background:#1d4ed8;color:#fff;}"
         )
 
         nav = mbar.addMenu("&Navigate")
@@ -105,7 +106,7 @@ class MainWindow(QMainWindow):
             nav.addAction(act)
 
         view = mbar.addMenu("&View")
-        reload_act = QAction("Reload", self)
+        reload_act = QAction("Reload View", self)
         reload_act.setShortcut(QKeySequence("Ctrl+R"))
         reload_act.triggered.connect(self.view.reload)
         view.addAction(reload_act)
@@ -118,16 +119,28 @@ class MainWindow(QMainWindow):
         zoom_out.triggered.connect(lambda: self.view.setZoomFactor(self.view.zoomFactor() / 1.1))
         view.addAction(zoom_out)
 
+        tools_m = mbar.addMenu("&Actions")
+        auto_act = QAction("⚡ Auto-Exploit Device", self)
+        auto_act.setShortcut(QKeySequence("Ctrl+E"))
+        auto_act.triggered.connect(lambda: self.view.page().runJavaScript(
+            "quickAction('autoexploit')"))
+        tools_m.addAction(auto_act)
+        diag_act = QAction("Workstation Diagnostics (Doctor)", self)
+        diag_act.setShortcut(QKeySequence("Ctrl+D"))
+        diag_act.triggered.connect(lambda: self.view.page().runJavaScript(
+            "location.hash='tools'"))
+        tools_m.addAction(diag_act)
+        case_act = QAction("Open / Switch Case", self)
+        case_act.setShortcut(QKeySequence("Ctrl+O"))
+        case_act.triggered.connect(lambda: self.view.page().runJavaScript(
+            "openCaseModal()"))
+        tools_m.addAction(case_act)
+
         help_m = mbar.addMenu("&Help")
-        about = QAction("About", self)
+        about = QAction("About CoreProbe", self)
         about.triggered.connect(self._about)
         help_m.addAction(about)
-        diag = QAction("Diagnostics (Doctor)", self)
-        diag.setShortcut(QKeySequence("Ctrl+D"))
-        diag.triggered.connect(lambda: self.view.page().runJavaScript(
-            "location.hash='tools'"))
-        help_m.addAction(diag)
-        web = QAction("GitHub", self)
+        web = QAction("GitHub Repository", self)
         web.triggered.connect(lambda: self.view.load(
             QUrl("https://github.com/xanstomper/coreprobe")))
         help_m.addAction(web)
@@ -136,9 +149,11 @@ class MainWindow(QMainWindow):
         tb = QToolBar("Navigation")
         tb.setMovable(False)
         tb.setStyleSheet(
-            "QToolBar{background:#0e1013;border:none;spacing:4px;padding:4px;}"
-            "QToolButton{color:#c9cfd8;background:#16191f;border:1px solid #232833;"
-            "border-radius:4px;padding:4px 12px;} QToolButton:hover{background:#1c2028;}"
+            "QToolBar{background:#0b0e13;border-bottom:1px solid #1e2430;spacing:5px;padding:4px 8px;}"
+            "QToolButton{color:#cbd5e1;background:#161b24;border:1px solid #273142;"
+            "border-radius:4px;padding:5px 12px;font-size:11.5px;font-weight:600;} "
+            "QToolButton:hover{background:#1d2330;color:#fff;border-color:#3b82f6;} "
+            "QToolButton:pressed{background:#1e3a8a;}"
         )
         for key, label, _ in NAV:
             tb.addAction(label, lambda _=False, k=key: self.view.page().runJavaScript(
@@ -147,9 +162,9 @@ class MainWindow(QMainWindow):
 
     def _build_statusbar(self):
         self.statusBar().setStyleSheet(
-            "color:#5d6470; background:#0e1013; border-top:1px solid #1e2129;"
+            "color:#94a3b8; background:#0b0e13; border-top:1px solid #1e2430; font-size:11.5px; padding:3px 8px;"
         )
-        self.statusBar().showMessage("loading workstation…")
+        self.statusBar().showMessage("[ONLINE] Initializing CoreProbe Workstation...")
 
     # ----- device polling -----
     def _poll_device(self):
@@ -161,22 +176,21 @@ class MainWindow(QMainWindow):
         if not isinstance(d, dict) or not d:
             self.setWindowTitle("CoreProbe — Forensic Artifact Recovery")
             self.statusBar().showMessage(
-                f"device: none attached  | backend 127.0.0.1:{self.port}"
+                f"[ONLINE] No device attached  | Backend 127.0.0.1:{self.port}"
             )
             return
         if d.get("error"):
             self.statusBar().showMessage(
-                f"device lookup error: {d['error']} | backend 127.0.0.1:{self.port}"
+                f"[ERROR] Device lookup: {d['error']} | Backend 127.0.0.1:{self.port}"
             )
             return
         chip = d.get("chip") or "—"
         ios = d.get("ios") or "—"
-        state = d.get("state") or "—"  # AFU / BFU
-        model = d.get("model") or (d.get("product_type") or "—")
+        state = d.get("state") or "—"  # AFU / BFU / DFU
+        model = d.get("model") or (d.get("product_type") or "Target")
         self.setWindowTitle(f"CoreProbe — Forensic Artifact Recovery  [{state}]")
         self.statusBar().showMessage(
-            f"device: {model} ATTACHED ({state})  "
-            f"| chip {chip} | iOS {ios} | backend 127.0.0.1:{self.port}"
+            f"[{state}] {model} ATTACHED  | Chip: {chip} | iOS: {ios} | Backend 127.0.0.1:{self.port}"
         )
 
     def _about(self):

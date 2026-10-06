@@ -1294,7 +1294,8 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/payloads/fetch":
             self._send(200, json.dumps(_payloads_fetch(data.get("route", "")), default=str))
         elif parsed.path == "/api/exploit/execute":
-            self._send(200, json.dumps(_execute_single_route(data.get("route", ""), data.get("allow_destructive", False), timeout=data.get("timeout"))))
+            route_val = data.get("route") or data.get("route_id", "")
+            self._send(200, json.dumps(_execute_single_route(route_val, data.get("allow_destructive", False), timeout=data.get("timeout"))))
         elif parsed.path == "/api/timeline":
             self._send(200, json.dumps(_generate_timeline(data.get("case_id", ""))))
         else:

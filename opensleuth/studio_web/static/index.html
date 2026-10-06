@@ -3,49 +3,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Forensic Artifact Recovery</title>
+<title>CoreProbe — Forensic Artifact Recovery</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div id="app">
   <aside class="rail">
     <div class="brand">
-      <div class="brand-title">CoreProbe</div>
-      <div class="brand-sub">Forensic Artifact Recovery</div>
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3a9 9 0 0 1 9 9"/>
+          <circle cx="12" cy="12" r="3"/>
+          <line x1="12" y1="12" x2="19" y2="5"/>
+        </svg>
+      </div>
+      <div class="brand-info">
+        <div class="brand-title">CoreProbe</div>
+        <div class="brand-sub">Forensic Artifact Recovery</div>
+      </div>
     </div>
     <nav id="nav"></nav>
     <div class="rail-footer">
-      <span class="dot online"></span> System Online
+      <span class="text-tag success" id="rail-status-tag">ONLINE</span>
+      <span id="rail-status-text" class="mono" style="font-size:10.5px">System Ready</span>
     </div>
   </aside>
   <div class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <span class="logo-shield"></span>
         <span class="topbar-title">CoreProbe</span>
         <span class="topbar-sep"></span>
-        <span class="topbar-tag">Mobile · Computer · Cloud · Evidence</span>
+        <span class="topbar-tag">Mobile · Exploits · BFU/AFU · Evidence</span>
       </div>
       <div class="topbar-center">
-        <input type="text" class="search" placeholder="Search evidence, device, user, or hash...">
+        <input type="text" id="global-search" class="search" placeholder="Search evidence, devices, tools, routes..." oninput="onGlobalSearch(this.value)" autocomplete="off">
+        <div id="search-dropdown" class="search-results-dropdown"></div>
       </div>
       <div class="topbar-right">
-        <button class="icon-btn" title="Notifications" onclick="toggleNotifs()">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9aa1ad" stroke-width="1.5" style="vertical-align:middle"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <button class="icon-btn" title="Refresh View" onclick="refreshCurrentPage()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        </button>
+        <button class="icon-btn" id="notif-bell-btn" title="Notifications & Activity" onclick="toggleNotifs()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span id="notif-badge" class="notif-badge" style="display:none">0</span>
         </button>
         <button class="icon-btn" title="Settings" onclick="location.hash='settings'">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9aa1ad" stroke-width="1.5" style="vertical-align:middle"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg>
         </button>
         <span class="topbar-sep"></span>
-        <span id="case-id" class="case-id">—</span>
+        <span id="case-id" class="case-id" onclick="openCaseModal()" style="cursor:pointer" title="Click to Switch Case">—</span>
         <span id="evidence-count" class="evidence-count">0 items</span>
-        <span class="user-avatar"></span>
+        <span id="topbar-examiner" class="examiner-badge" title="Active Examiner">Examiner</span>
       </div>
     </header>
     <div class="content">
       <main id="page" class="page"></main>
       <aside class="case-panel">
-        <div class="panel-title">Case Information</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div class="panel-title" style="margin-bottom:0">Case Information</div>
+          <button class="btn" style="padding:2px 7px;font-size:10px" onclick="openCaseModal()">Switch</button>
+        </div>
         <div id="case-info"></div>
         <div class="panel-section" id="evidence-sources-wrap">
           <div class="panel-heading">Evidence Sources</div>
@@ -53,13 +71,97 @@
         </div>
         <div class="panel-section">
           <div class="panel-heading">Notes</div>
-          <textarea id="case-notes" class="notes-input" placeholder="Add a note..."></textarea>
+          <textarea id="case-notes" class="notes-input" placeholder="Add an examiner note..."></textarea>
         </div>
       </aside>
     </div>
   </div>
 </div>
-<div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.95);z-index:100;align-items:center;justify-content:center;flex-direction:column" onclick="if(event.target===this)closeLightbox()">
+
+<!-- Notification Drawer -->
+<div id="notif-drawer" class="notif-drawer" style="display:none">
+  <div class="notif-drawer-head">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="notif-drawer-title">System Activity & Notifications</span>
+      <span id="drawer-notif-count" class="tag-badge blue">0</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" style="padding:2px 8px;font-size:10.5px" onclick="clearAllNotifications()">Clear</button>
+      <button class="btn" style="padding:2px 8px;font-size:10.5px" onclick="toggleNotifs()">Close</button>
+    </div>
+  </div>
+  <div id="notif-drawer-body" class="notif-drawer-body">
+    <div class="empty-state">No notifications recorded yet.</div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Case Switcher Modal -->
+<div id="case-modal" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closeCaseModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">Open or Create Forensic Case</div>
+      <div class="modal-close" onclick="closeCaseModal()">×</div>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:14px">
+        <div class="form-label" style="margin-bottom:6px">Select Existing Case</div>
+        <select class="form-select" id="case-select-dropdown" style="width:100%" onchange="onCaseSelectChanged(this.value)">
+          <option value="">Choose a case from ~/cases...</option>
+        </select>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:14px">
+        <div class="form-label" style="margin-bottom:6px">Or Create / Initialize New Case</div>
+        <div class="form-grid" style="padding:0">
+          <div class="form-field">
+            <span class="form-label">Case ID / Folder</span>
+            <input class="form-input" id="new-case-id" placeholder="e.g. 2026-CASE-01">
+          </div>
+          <div class="form-field">
+            <span class="form-label">Examiner</span>
+            <input class="form-input" id="new-case-examiner" placeholder="Examiner name">
+          </div>
+          <div class="form-field full">
+            <span class="form-label">Description / Investigation</span>
+            <input class="form-input" id="new-case-desc" placeholder="Brief subject/case description">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeCaseModal()">Cancel</button>
+      <button class="btn primary" onclick="submitCaseModal()">Load Case</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image / Backup Parser Modal -->
+<div id="parse-modal" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closeParseModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">Parse Backup Directory / Disk Image</div>
+      <div class="modal-close" onclick="closeParseModal()">×</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-field" style="margin-bottom:12px">
+        <span class="form-label">Backup Directory Path (containing Manifest.db)</span>
+        <input class="form-input" id="parse-backup-path" placeholder="/home/jewboy420/cases/C1/backup/..." style="width:100%">
+      </div>
+      <div id="parse-modal-status" class="mono" style="font-size:11.5px;color:var(--muted)">
+        Enter the extraction path. CoreProbe will parse WhatsApp, SMS, Contacts, Notes, Keychain, and generate report.html.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeParseModal()">Cancel</button>
+      <button class="btn primary" id="parse-modal-submit-btn" onclick="submitParseModal()">Start Parsing</button>
+    </div>
+  </div>
+</div>
+
+<!-- Media Lightbox -->
+<div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.95);z-index:200;align-items:center;justify-content:center;flex-direction:column" onclick="if(event.target===this)closeLightbox()">
   <div style="position:absolute;top:14px;right:20px;color:#9aa1ad;font-size:24px;cursor:pointer;line-height:1" onclick="closeLightbox()">×</div>
   <div id="lb-name" class="mono" style="color:#5d6470;margin-bottom:8px">—</div>
   <img id="lb-img" style="max-width:66vw;max-height:64vh;border:1px solid #232833;border-radius:4px">
@@ -69,6 +171,7 @@
   </div>
   <div id="lb-meta" class="mono" style="color:#9aa1ad;margin-top:14px;max-width:660px;text-align:center;font-size:11px"></div>
 </div>
+
 <script src="/app.js"></script>
 </body>
 </html>
