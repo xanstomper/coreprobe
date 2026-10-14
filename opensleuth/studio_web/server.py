@@ -585,6 +585,7 @@ def _execute_single_route(route_name, allow_destructive=False, timeout=None):
         # (e.g. palera1n_jailbreak/checkra1n = 600s) instead of a
         # hardcoded 120s that truncated long routes. An explicit request
         # timeout overrides the executor default.
+        target.route_name = route_name  # payload registry lookup per route
         import inspect as _inspect
         try:
             _params = _inspect.signature(executor).parameters
